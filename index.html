@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>夜市蚵仔煎大師｜免費網頁料理模擬小遊戲</title>
+  <meta name="description" content="在熱鬧的台灣夜市擺攤煎蚵仔煎！掌握蛋液、鮮蚵、小白菜與太白粉水比例，趁金黃酥脆翻面淋上海山醬，挑戰最高營收與連擊紀錄。免下載，手機電腦點開就玩。">
+  <meta property="og:title" content="夜市蚵仔煎大師">
+  <meta property="og:description" content="擺攤煎出酥脆金黃的台灣夜市蚵仔煎！支援手機觸控與電腦鍵盤，挑戰連擊與升級攤位。">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#1e1429">
+  <style>
+    :root {
+      --bg-night: #171024;
+      --bg-stall: #2b1a2e;
+      --accent-gold: #ffbe3b;
+      --accent-amber: #ff8c2b;
+      --accent-red: #e94545;
+      --accent-jade: #2ecc8f;
+      --cream: #fff6e5;
+      --muted: #cbbad4;
+      --panel-bg: rgba(34, 21, 43, 0.9);
+      --border-warm: rgba(255, 190, 59, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-night);
+      color: var(--cream);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(circle at 20% 0%, rgba(255, 140, 43, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 0%, rgba(233, 69, 69, 0.2), transparent 42%),
+        linear-gradient(180deg, #1b1129 0%, #241630 55%, #181020 100%);
+    }
+
+    /* Decorative Lantern String */
+    .lantern-bar {
+      position: relative;
+      height: 22px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 12px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .lantern-bar::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(255, 200, 120, 0.35);
+    }
+    .bulb {
+      width: 10px;
+      height: 12px;
+      margin-top: 3px;
+      border-radius: 50% 50% 45% 45%;
+      background: radial-gradient(circle at 35% 35%, #fff7d6, #ffad33 65%, #d64527);
+      box-shadow: 0 2px 10px rgba(255, 173, 51, 0.85);
+      animation: sway 2.8s ease-in-out infinite alternate;
+    }
+    .bulb.red {
+      background: radial-gradient(circle at 35% 35%, #ffd9d9, #ff4b4b 65%, #991919);
+      box-shadow: 0 2px 10px rgba(255, 75, 75, 0.85);
+    }
+    .bulb:nth-child(2n) { animation-delay: 0.9s; }
+    @keyframes sway {
+      from { transform: rotate(-6deg); opacity: 0.85; }
+      to { transform: rotate(6deg); opacity: 1; }
+    }
+
+    /* Top HUD */
+    header.hud {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 12px 8px;
+      background: linear-gradient(180deg, rgba(23,16,36,0.9), rgba(23,16,36,0.5));
+      border-bottom: 1px solid var(--border-warm);
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow: hidden;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 210, 130, 0.25);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .stat-pill.money {
+      color: #ffd86b;
+      border-color: rgba(255, 216, 107, 0.45);
+    }
+    .stat-pill.timer.urgent {
+      color: #ff6b6b;
+      border-color: rgba(255, 107, 107, 0.7);
+      animation: pulse 0.6s infinite alternate;
+    }
+    .stat-pill.combo {
+      background: linear-gradient(135deg, #ff8c2b, #e94545);
+      color: #fff;
+      border-color: transparent;
+      display: none;
+    }
+    .stat-pill.combo.active {
+      display: flex;
+      animation: pop 0.25s ease;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+    @keyframes pop {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 210, 130, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--cream);
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    /* Main Playfield */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 6px 10px 8px;
+      gap: 8px;
+    }
+
+    /* Customer Queue Area */
+    .customers-row {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      min-height: 112px;
+    }
+
+    .customer-card {
+      position: relative;
+      background: rgba(45, 28, 52, 0.85);
+      border: 1.5px solid rgba(255, 190, 59, 0.22);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s, opacity 0.2s;
+    }
+    .customer-card.empty {
+      opacity: 0.35;
+      border-style: dashed;
+      cursor: default;
+      justify-content: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .customer-card.match-ready {
+      border-color: var(--accent-jade);
+      box-shadow: 0 0 16px rgba(46, 204, 143, 0.5);
+      animation: readyGlow 1s ease-in-out infinite alternate;
+    }
+    @keyframes readyGlow {
+      from { transform: translateY(0); }
+      to { transform: translateY(-2px); }
+    }
+    .customer-card:not(.empty):active { transform: scale(0.96); }
+
+    .cust-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      gap: 4px;
+    }
+    .cust-avatar {
+      font-size: 26px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+    }
+    .order-bubble {
+      flex: 1;
+      background: #fff9ee;
+      color: #2c1b29;
+      border-radius: 10px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .order-name {
+      display: block;
+      font-size: 12px;
+      color: #a9281d;
+    }
+    .order-icons {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 1px;
+      margin-top: 1px;
+    }
+    .patience-wrap {
+      width: 100%;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .patience-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2ecc8f, #6de28f);
+      transition: width 0.1s linear, background 0.2s;
+    }
+    .cust-price {
+      position: absolute;
+      top: -6px;
+      right: -4px;
+      background: var(--accent-gold);
+      color: #2e1706;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    }
+
+    /* Griddle Canvas Area */
+    .griddle-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 150px;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 190, 59, 0.4);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      background: #231d25;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    /* Helper Hint Ribbon */
+    .hint-ribbon {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffe5a3;
+      background: rgba(255, 140, 43, 0.14);
+      border: 1px solid rgba(255, 190, 59, 0.25);
+      border-radius: 10px;
+      padding: 4px 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Controls / Ingredient Tray */
+    .tray {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      padding-bottom: max(4px, env(safe-area-inset-bottom));
+    }
+
+    .ing-btn {
+      position: relative;
+      border: 1.5px solid rgba(255, 210, 130, 0.3);
+      background: linear-gradient(180deg, #3c2647 0%, #2a1834 100%);
+      color: var(--cream);
+      border-radius: 14px;
+      padding: 8px 4px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #170d1e;
+      transition: transform 0.08s, box-shadow 0.08s, border-color 0.15s, background 0.15s;
+    }
+    .ing-btn:hover {
+      border-color: rgba(255, 210, 130, 0.7);
+      background: linear-gradient(180deg, #4b3158 0%, #341f40 100%);
+    }
+    .ing-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #170d1e;
+    }
+    .ing-btn.recommended {
+      border-color: var(--accent-gold);
+      box-shadow: 0 4px 0 #170d1e, 0 0 14px rgba(255, 190, 59, 0.55);
+      background: linear-gradient(180deg, #5c3924 0%, #3a2016 100%);
+    }
+    .ing-btn.sauce-btn {
+      background: linear-gradient(180deg, #6e2329 0%, #441318 100%);
+    }
+    .ing-btn.flip-btn {
+      background: linear-gradient(180deg, #2d4c5c 0%, #1b303b 100%);
+    }
+    .ing-btn.trash-btn {
+      background: linear-gradient(180deg, #422c35 0%, #28191f 100%);
+    }
+    .ing-emoji {
+      font-size: 24px;
+      line-height: 1.1;
+    }
+    .ing-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+    .kbd-hint {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-size: 9px;
+      font-weight: 700;
+      color: rgba(255, 235, 195, 0.55);
+    }
+
+    /* Overlay Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(13, 8, 22, 0.82);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.hidden { display: none; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #2d1b36 0%, #1c1125 100%);
+      border: 2px solid rgba(255, 190, 59, 0.55);
+      border-radius: 22px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+
+    .signboard {
+      display: inline-block;
+      background: linear-gradient(135deg, #c72c2c, #8c1717);
+      border: 2px solid var(--accent-gold);
+      border-radius: 14px;
+      padding: 8px 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(199, 44, 44, 0.45);
+    }
+    .signboard h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 2px;
+      color: #fff6dc;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.45);
+    }
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin: 0 0 14px;
+    }
+
+    .recipe-guide {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 190, 59, 0.25);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.65;
+    }
+    .recipe-guide div {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.1);
+    }
+    .recipe-guide div:last-child { border-bottom: none; }
+    .recipe-guide strong { color: #ffd86b; }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: #2b1404;
+      background: linear-gradient(135deg, #ffd45e, #ff9924);
+      box-shadow: 0 5px 0 #b85d08, 0 10px 22px rgba(255, 153, 36, 0.35);
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #b85d08;
+    }
+    .secondary-btn {
+      width: 100%;
+      margin-top: 8px;
+      border: 1.5px solid rgba(255, 210, 130, 0.4);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(255,255,255,0.08);
+      cursor: pointer;
+    }
+    .secondary-btn:hover { background: rgba(255,255,255,0.15); }
+
+    /* Shift Summary Stats */
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .result-box {
+      background: rgba(255,255,255,0.07);
+      border-radius: 12px;
+      padding: 8px;
+    }
+    .result-box span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .result-box strong {
+      font-size: 18px;
+      color: #ffd86b;
+    }
+
+    .stars {
+      font-size: 28px;
+      letter-spacing: 6px;
+      margin: 4px 0 8px;
+    }
+
+    /* Upgrades */
+    .shop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .shop-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255, 190, 59, 0.25);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .shop-info strong {
+      display: block;
+      font-size: 13px;
+      color: var(--cream);
+    }
+    .shop-info small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .buy-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--accent-jade);
+      color: #092419;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .buy-btn:disabled {
+      background: rgba(255,255,255,0.16);
+      color: rgba(255,255,255,0.45);
+      cursor: not-allowed;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 12, 30, 0.94);
+      border: 1px solid var(--accent-gold);
+      color: #ffe8a3;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 80;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 560px) {
+      header.hud { padding: 4px 8px 6px; }
+      .stat-pill { font-size: 11px; padding: 3px 7px; }
+      .icon-btn { width: 30px; height: 30px; font-size: 14px; }
+      .customers-row { gap: 5px; min-height: 100px; }
+      .customer-card { padding: 6px 5px; border-radius: 12px; }
+      .cust-avatar { font-size: 22px; }
+      .order-name { font-size: 10.5px; }
+      .order-icons { font-size: 10.5px; }
+      .tray { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .ing-btn { padding: 7px 4px 6px; flex-direction: row; gap: 5px; }
+      .ing-emoji { font-size: 20px; }
+      .ing-label { font-size: 12px; }
+      .kbd-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="lantern-bar" aria-hidden="true">
+      <div class="bulb red"></div><div class="bulb"></div><div class="bulb red"></div>
+      <div class="bulb"></div><div class="bulb red"></div><div class="bulb"></div>
+      <div class="bulb red"></div><div class="bulb"></div><div class="bulb red"></div>
+      <div class="bulb"></div><div class="bulb red"></div><div class="bulb"></div>
+    </div>
+
+    <header class="hud">
+      <div class="hud-stats">
+        <div class="stat-pill" id="dayPill">第 1 天</div>
+        <div class="stat-pill timer" id="timerPill">⏱ 75s</div>
+        <div class="stat-pill money" id="moneyPill">NT$ 0</div>
+        <div class="stat-pill combo" id="comboPill">🔥 x2</div>
+      </div>
+      <div class="hud-actions">
+        <button class="icon-btn" id="muteBtn" title="切換音效" aria-label="切換音效">🔊</button>
+        <button class="icon-btn" id="pauseBtn" title="暫停" aria-label="暫停">⏸</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <section class="customers-row" id="customersRow" aria-label="客人點餐區"></section>
+
+      <div class="griddle-wrap" id="griddleWrap">
+        <canvas id="gameCanvas"></canvas>
+      </div>
+
+      <div class="hint-ribbon" id="hintRibbon">點選鐵板煎區開始放料：蛋 → 蚵仔 → 青菜 → 粉水 → 翻面 → 海山醬</div>
+
+      <section class="tray" id="tray" aria-label="配料與工具">
+        <button class="ing-btn" data-action="egg">
+          <span class="kbd-hint">1</span>
+          <span class="ing-emoji">🥚</span>
+          <span class="ing-label">雞蛋</span>
+        </button>
+        <button class="ing-btn" data-action="oyster">
+          <span class="kbd-hint">2</span>
+          <span class="ing-emoji">🦪</span>
+          <span class="ing-label">鮮蚵</span>
+        </button>
+        <button class="ing-btn" data-action="veggie">
+          <span class="kbd-hint">3</span>
+          <span class="ing-emoji">🥬</span>
+          <span class="ing-label">小白菜</span>
+        </button>
+        <button class="ing-btn" data-action="starch">
+          <span class="kbd-hint">4</span>
+          <span class="ing-emoji">🥣</span>
+          <span class="ing-label">粉水</span>
+        </button>
+        <button class="ing-btn flip-btn" data-action="flip">
+          <span class="kbd-hint">5</span>
+          <span class="ing-emoji">🥄</span>
+          <span class="ing-label">翻面</span>
+        </button>
+        <button class="ing-btn sauce-btn" data-action="sauce">
+          <span class="kbd-hint">6</span>
+          <span class="ing-emoji">🥫</span>
+          <span class="ing-label">海山醬</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- Start Overlay -->
+    <div class="overlay" id="startOverlay">
+      <div class="modal-card">
+        <div class="signboard">
+          <h1>🏮 夜市蚵仔煎大師</h1>
+        </div>
+        <p class="subtitle">
+          開攤囉！聽著滋滋作響的鐵板聲，趁金黃酥脆翻面淋上海山醬。<br>
+          看準客人點餐、手速越快連擊獎金越高！
+        </p>
+        <div class="recipe-guide">
+          <div><strong>招牌蚵仔煎</strong><span>🥚 🦪 🥬 🥣 → 翻面 → 🥫</span></div>
+          <div><strong>加蛋蚵仔煎</strong><span>🥚🥚 🦪 🥬 🥣 → 翻面 → 🥫</span></div>
+          <div><strong>雙倍鮮蚵煎</strong><span>🥚 🦪🦪 🥬 🥣 → 翻面 → 🥫</span></div>
+          <div><strong>素食青菜煎</strong><span>🥚 🥬 🥣 → 翻面 → 🥫</span></div>
+        </div>
+        <p style="font-size:12px;color:#ffd86b;margin:0 0 12px;">
+          💡 完成後點一下對應<strong>發綠光的客人</strong>就能立刻出餐！燒焦了就連點煎區兩下鏟掉。
+        </p>
+        <button class="primary-btn" id="startBtn">🔥 開始營業</button>
+        <div style="margin-top:10px;font-size:12px;color:var(--muted);" id="bestBadge">歷史最高單日：NT$ 0</div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="modal-card">
+        <h2 style="margin:0 0 10px;color:#ffd86b;">⏸ 攤位暫停中</h2>
+        <p class="subtitle">休息一下再繼續翻煎蚵仔煎吧！</p>
+        <button class="primary-btn" id="resumeBtn">▶ 繼續營業</button>
+        <button class="secondary-btn" id="restartFromPauseBtn">↺ 重新開始本日</button>
+      </div>
+    </div>
+
+    <!-- Shift End / Upgrade Overlay -->
+    <div class="overlay hidden" id="endOverlay">
+      <div class="modal-card">
+        <div class="signboard" style="padding:6px 14px;">
+          <h1 style="font-size:20px;" id="endTitle">🎉 第 1 天收攤！</h1>
+        </div>
+        <div class="stars" id="starsRow">⭐⭐⭐</div>
+        <div class="result-grid">
+          <div class="result-box"><span>今日營收</span><strong id="resMoney">NT$ 0</strong></div>
+          <div class="result-box"><span>完成餐點</span><strong id="resServed">0 份</strong></div>
+          <div class="result-box"><span>最高連擊</span><strong id="resCombo">0x</strong></div>
+          <div class="result-box"><span>歷史最高</span><strong id="resBest">NT$ 0</strong></div>
+        </div>
+        <div style="font-size:12px;color:#ffd86b;text-align:left;margin:6px 0 6px;font-weight:700;" id="walletDisplay">
+          💰 攤位存款：NT$ 0
+        </div>
+        <div class="shop-list" id="shopList"></div>
+        <button class="primary-btn" id="nextDayBtn">🏮 開始下一天</button>
+        <button class="secondary-btn" id="shareBtn">📋 複製戰績挑戰朋友</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">已複製戰績！</div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* -----------------------------
+       * Game Config & Recipes
+       * ----------------------------- */
+      const SHIFT_DURATION = 75;
+      const STORAGE_KEY = "night_market_oyster_v1";
+
+      const RECIPES = [
+        {
+          id: "classic",
+          name: "招牌蚵仔煎",
+          short: "招牌",
+          need: { egg: 1, oyster: 1, veggie: 1, starch: 1 },
+          icons: "🥚🦪🥬🥣",
+          basePrice: 80,
+          minDay: 1
+        },
+        {
+          id: "veggie",
+          name: "素食青菜煎",
+          short: "素煎",
+          need: { egg: 1, oyster: 0, veggie: 1, starch: 1 },
+          icons: "🥚🥬🥣",
+          basePrice: 65,
+          minDay: 1
+        },
+        {
+          id: "doubleEgg",
+          name: "加蛋蚵仔煎",
+          short: "加蛋",
+          need: { egg: 2, oyster: 1, veggie: 1, starch: 1 },
+          icons: "🥚🥚🦪🥬🥣",
+          basePrice: 95,
+          minDay: 1
+        },
+        {
+          id: "doubleOyster",
+          name: "雙倍鮮蚵煎",
+          short: "雙蚵",
+          need: { egg: 1, oyster: 2, veggie: 1, starch: 1 },
+          icons: "🥚🦪🦪🥬🥣",
+          basePrice: 120,
+          minDay: 2
+        }
+      ];
+
+      const AVATARS = ["🧑", "👩", "👨", "👵", "👴", "🧑‍🦱", "👩‍🎓", "🧑‍💼", "👧", "👦"];
+
+      const UPGRADES = [
+        { id: "heat", name: "猛火鐵板升級", desc: "煎熟速度 +18%", baseCost: 180, step: 140, max: 4 },
+        { id: "sauce", name: "特製海山醬", desc: "每份售價 +NT$15", baseCost: 220, step: 160, max: 4 },
+        { id: "patience", name: "夜市人情味", desc: "客人等待時間 +20%", baseCost: 160, step: 130, max: 4 },
+        { id: "nonstick", name: "黃金防燒鍋", desc: "不易燒焦緩衝 +25%", baseCost: 200, step: 150, max: 4 }
+      ];
+
+      /* -----------------------------
+       * Persistent Save
+       * ----------------------------- */
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return {
+              bestDayMoney: Number(parsed.bestDayMoney) || 0,
+              wallet: Number(parsed.wallet) || 0,
+              day: Number(parsed.day) || 1,
+              upgrades: {
+                heat: Number(parsed.upgrades?.heat) || 0,
+                sauce: Number(parsed.upgrades?.sauce) || 0,
+                patience: Number(parsed.upgrades?.patience) || 0,
+                nonstick: Number(parsed.upgrades?.nonstick) || 0
+              }
+            };
+          }
+        } catch (e) {}
+        return {
+          bestDayMoney: 0,
+          wallet: 0,
+          day: 1,
+          upgrades: { heat: 0, sauce: 0, patience: 0, nonstick: 0 }
+        };
+      }
+
+      function persistSave() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+        } catch (e) {}
+      }
+
+      let saveData = loadSave();
+
+      /* -----------------------------
+       * Web Audio Synthesizer
+       * ----------------------------- */
+      let audioCtx = null;
+      let sizzleGain = null;
+      let muted = false;
+
+      function ensureAudio() {
+        if (muted) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          // Continuous gentle sizzle noise
+          const bufferSize = audioCtx.sampleRate * 2;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * 0.35;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          noise.loop = true;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.value = 3400;
+          filter.Q.value = 0.7;
+
+          sizzleGain = audioCtx.createGain();
+          sizzleGain.gain.value = 0;
+
+          noise.connect(filter);
+          filter.connect(sizzleGain);
+          sizzleGain.connect(audioCtx.destination);
+          noise.start();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function setSizzleLevel(activeCount) {
+        if (!sizzleGain || !audioCtx) return;
+        const target = (!muted && state.mode === "playing" && activeCount > 0)
+          ? Math.min(0.08, activeCount * 0.028)
+          : 0;
+        sizzleGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.1);
+      }
+
+      function playTone(freq, duration = 0.12, type = "triangle", volume = 0.14, slideTo = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      function playSfx(kind, combo = 1) {
+        if (muted) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        switch (kind) {
+          case "drop":
+            playTone(320, 0.09, "sine", 0.12, 180);
+            break;
+          case "flip":
+            playTone(220, 0.11, "triangle", 0.16, 460);
+            break;
+          case "sauce":
+            playTone(520, 0.14, "sine", 0.1, 300);
+            break;
+          case "serve": {
+            const base = 523.25 * Math.pow(1.06, Math.min(combo, 8));
+            playTone(base, 0.11, "triangle", 0.16);
+            setTimeout(() => playTone(base * 1.25, 0.14, "triangle", 0.16), 70);
+            setTimeout(() => playTone(base * 1.5, 0.22, "sine", 0.14), 140);
+            break;
+          }
+          case "burn":
+            playTone(150, 0.28, "sawtooth", 0.12, 85);
+            break;
+          case "trash":
+            playTone(190, 0.14, "square", 0.08, 95);
+            break;
+          case "error":
+            playTone(180, 0.12, "sawtooth", 0.08, 140);
+            break;
+          case "finish":
+            playTone(523, 0.15, "triangle", 0.15);
+            setTimeout(() => playTone(659, 0.15, "triangle", 0.15), 110);
+            setTimeout(() => playTone(784, 0.28, "triangle", 0.16), 220);
+            break;
+        }
+      }
+
+      /* -----------------------------
+       * DOM References
+       * ----------------------------- */
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const griddleWrap = document.getElementById("griddleWrap");
+      const customersRow = document.getElementById("customersRow");
+      const hintRibbon = document.getElementById("hintRibbon");
+      const dayPill = document.getElementById("dayPill");
+      const timerPill = document.getElementById("timerPill");
+      const moneyPill = document.getElementById("moneyPill");
+      const comboPill = document.getElementById("comboPill");
+      const muteBtn = document.getElementById("muteBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+      const startOverlay = document.getElementById("startOverlay");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const endOverlay = document.getElementById("endOverlay");
+      const bestBadge = document.getElementById("bestBadge");
+      const toastEl = document.getElementById("toast");
+
+      /* -----------------------------
+       * State
+       * ----------------------------- */
+      function createPan(index) {
+        return {
+          index,
+          egg: 0,
+          oyster: 0,
+          veggie: 0,
+          starch: 0,
+          sauce: false,
+          flipped: false,
+          cook: 0, // 0..1+ (side 1 cooks to 1, after flip cooks side 2 from 0 to 1)
+          burn: 0, // 0..1 (1 = burnt)
+          burnt: false,
+          flipAnim: 0,
+          bounce: 0,
+          steamTimer: 0
+        };
+      }
+
+      const state = {
+        mode: "title", // title | playing | paused | ended
+        timeLeft: SHIFT_DURATION,
+        money: 0,
+        served: 0,
+        missed: 0,
+        combo: 0,
+        maxCombo: 0,
+        comboTimer: 0,
+        selectedPan: 0,
+        spawnTimer: 1.0,
+        pans: [createPan(0), createPan(1), createPan(2)],
+        customers: [null, null, null],
+        particles: [],
+        floaters: [],
+        panRects: [],
+        nextCustId: 1
+      };
+
+      /* -----------------------------
+       * Helpers
+       * ----------------------------- */
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1900);
+      }
+
+      function getHeatSpeed() {
+        return 1 + saveData.upgrades.heat * 0.18;
+      }
+      function getSauceBonus() {
+        return saveData.upgrades.sauce * 15;
+      }
+      function getPatienceMult() {
+        return 1 + saveData.upgrades.patience * 0.2;
+      }
+      function getBurnResist() {
+        return 1 + saveData.upgrades.nonstick * 0.25;
+      }
+
+      function isPanEmpty(p) {
+        return p.egg === 0 && p.oyster === 0 && p.veggie === 0 && p.starch === 0 && !p.burnt;
+      }
+
+      function hasAllIngredients(p, recipe) {
+        return (
+          p.egg === recipe.need.egg &&
+          p.oyster === recipe.need.oyster &&
+          p.veggie === recipe.need.veggie &&
+          p.starch === recipe.need.starch
+        );
+      }
+
+      function identifyPanRecipe(p) {
+        if (p.burnt) return null;
+        return RECIPES.find(r => hasAllIngredients(p, r)) || null;
+      }
+
+      function isPanBaseReady(p) {
+        return p.egg >= 1 && p.starch >= 1 && p.veggie >= 1;
+      }
+
+      function isPanReadyToServe(p) {
+        if (p.burnt) return false;
+        const r = identifyPanRecipe(p);
+        return Boolean(r && p.flipped && p.cook >= 0.98 && p.sauce);
+      }
+
+      function spawnSteam(x, y, count = 2, color = "rgba(255,250,235,0.55)") {
+        for (let i = 0; i < count; i++) {
+          state.particles.push({
+            x: x + (Math.random() - 0.5) * 54,
+            y: y + (Math.random() - 0.5) * 20,
+            vx: (Math.random() - 0.5) * 18,
+            vy: -28 - Math.random() * 28,
+            r: 5 + Math.random() * 9,
+            life: 0,
+            maxLife: 0.7 + Math.random() * 0.5,
+            color,
+            type: "steam"
+          });
+        }
+      }
+
+      function spawnBurst(x, y, color = "#ffd86b", count = 12) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+          const spd = 45 + Math.random() * 85;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 20,
+            r: 3 + Math.random() * 3.5,
+            life: 0,
+            maxLife: 0.45 + Math.random() * 0.25,
+            color,
+            type: "spark"
+          });
+        }
+      }
+
+      function addFloater(x, y, text, color = "#ffd86b") {
+        state.floaters.push({ x, y, text, color, life: 0, maxLife: 1.05 });
+      }
+
+      function getPanCenter(idx) {
+        const rect = state.panRects[idx];
+        if (!rect) return { x: canvas.clientWidth / 2, y: canvas.clientHeight / 2 };
+        return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+      }
+
+      /* -----------------------------
+       * Customers
+       * ----------------------------- */
+      function spawnCustomer() {
+        const emptyIdx = state.customers.findIndex(c => c === null);
+        if (emptyIdx === -1) return;
+
+        const pool = RECIPES.filter(r => r.minDay <= saveData.day);
+        const recipe = pool[Math.floor(Math.random() * pool.length)];
+        const avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)];
+        const maxWait = (28 + Math.max(0, 4 - saveData.day) * 2) * getPatienceMult();
+
+        state.customers[emptyIdx] = {
+          id: state.nextCustId++,
+          recipe,
+          avatar,
+          wait: maxWait,
+          maxWait,
+          price: recipe.basePrice + getSauceBonus()
+        };
+        renderCustomers();
+      }
+
+      function renderCustomers() {
+        const readyRecipes = new Set(
+          state.pans.filter(isPanReadyToServe).map(p => identifyPanRecipe(p).id)
+        );
+
+        customersRow.innerHTML = "";
+        state.customers.forEach((c, idx) => {
+          const card = document.createElement("div");
+          if (!c) {
+            card.className = "customer-card empty";
+            card.textContent = "等待客人中…";
+            customersRow.appendChild(card);
+            return;
+          }
+          const isMatch = readyRecipes.has(c.recipe.id);
+          card.className = "customer-card" + (isMatch ? " match-ready" : "");
+          const ratio = Math.max(0, Math.min(1, c.wait / c.maxWait));
+          let barColor = "linear-gradient(90deg, #2ecc8f, #6de28f)";
+          if (ratio < 0.35) barColor = "linear-gradient(90deg, #e94545, #ff7676)";
+          else if (ratio < 0.65) barColor = "linear-gradient(90deg, #ff9924, #ffd45e)";
+
+          card.innerHTML = `
+            <span class="cust-price">NT$${c.price}</span>
+            <div class="cust-top">
+              <div class="cust-avatar">${c.avatar}</div>
+              <div class="order-bubble">
+                <span class="order-name">${c.recipe.short}${isMatch ? " ✨" : ""}</span>
+                <span class="order-icons">${c.recipe.icons}</span>
+              </div>
+            </div>
+            <div class="patience-wrap">
+              <div class="patience-fill" style="width:${(ratio * 100).toFixed(1)}%;background:${barColor};"></div>
+            </div>
+          `;
+          card.addEventListener("click", () => tryServeCustomer(idx));
+          customersRow.appendChild(card);
+        });
+      }
+
+      function updateCustomerBarsOnly() {
+        const cards = customersRow.children;
+        state.customers.forEach((c, idx) => {
+          if (!c || !cards[idx]) return;
+          const fill = cards[idx].querySelector(".patience-fill");
+          if (!fill) return;
+          const ratio = Math.max(0, Math.min(1, c.wait / c.maxWait));
+          fill.style.width = `${(ratio * 100).toFixed(1)}%`;
+          if (ratio < 0.35) fill.style.background = "linear-gradient(90deg, #e94545, #ff7676)";
+          else if (ratio < 0.65) fill.style.background = "linear-gradient(90deg, #ff9924, #ffd45e)";
+          else fill.style.background = "linear-gradient(90deg, #2ecc8f, #6de28f)";
+        });
+      }
+
+      /* -----------------------------
+       * Core Actions
+       * ----------------------------- */
+      function performAction(action) {
+        if (state.mode !== "playing") return;
+        ensureAudio();
+        const pan = state.pans[state.selectedPan];
+        if (!pan) return;
+        const pos = getPanCenter(state.selectedPan);
+
+        if (pan.burnt) {
+          playSfx("trash");
+          state.pans[state.selectedPan] = createPan(state.selectedPan);
+          addFloater(pos.x, pos.y - 10, "已鏟掉重來", "#cbbad4");
+          updateHintAndButtons();
+          return;
+        }
+
+        if (action === "egg") {
+          if (pan.flipped) {
+            playSfx("error");
+            addFloater(pos.x, pos.y, "翻面後不能加料囉", "#ff9d7a");
+            return;
+          }
+          if (pan.egg >= 2) {
+            playSfx("error");
+            return;
+          }
+          pan.egg++;
+          pan.bounce = 1;
+          playSfx("drop");
+          spawnSteam(pos.x, pos.y, 3);
+        } else if (action === "oyster") {
+          if (pan.flipped || pan.oyster >= 2) {
+            playSfx("error");
+            return;
+          }
+          pan.oyster++;
+          pan.bounce = 1;
+          playSfx("drop");
+          spawnSteam(pos.x, pos.y, 3);
+        } else if (action === "veggie") {
+          if (pan.flipped || pan.veggie >= 1) {
+            playSfx("error");
+            return;
+          }
+          pan.veggie++;
+          pan.bounce = 1;
+          playSfx("drop");
+          spawnSteam(pos.x, pos.y, 3);
+        } else if (action === "starch") {
+          if (pan.flipped || pan.starch >= 1) {
+            playSfx("error");
+            return;
+          }
+          pan.starch++;
+          pan.bounce = 1;
+          playSfx("drop");
+          spawnSteam(pos.x, pos.y, 4);
+        } else if (action === "flip") {
+          if (isPanEmpty(pan)) {
+            playSfx("error");
+            return;
+          }
+          if (!pan.flipped && pan.cook >= 0.72) {
+            pan.flipped = true;
+            pan.cook = 0;
+            pan.burn = 0;
+            pan.flipAnim = 1;
+            playSfx("flip");
+            spawnBurst(pos.x, pos.y, "#ffbe3b", 8);
+            addFloater(pos.x, pos.y - 18, "翻面漂亮！", "#ffe596");
+          } else if (!pan.flipped) {
+            playSfx("error");
+            addFloater(pos.x, pos.y - 12, "還沒煎熟喔！", "#ffb38a");
+          } else {
+            // If flipped & ready, try auto-serve matching customer
+            if (isPanReadyToServe(pan)) {
+              const r = identifyPanRecipe(pan);
+              const ci = state.customers.findIndex(c => c && c.recipe.id === r.id);
+              if (ci !== -1) tryServeCustomer(ci);
+            } else {
+              playSfx("error");
+              addFloater(pos.x, pos.y - 12, pan.sauce ? "再等一下煎酥！" : "記得淋海山醬！", "#ffb38a");
+            }
+          }
+        } else if (action === "sauce") {
+          if (!pan.flipped) {
+            playSfx("error");
+            addFloater(pos.x, pos.y - 12, "先翻面再淋醬！", "#ffb38a");
+            return;
+          }
+          if (pan.sauce) return;
+          pan.sauce = true;
+          pan.bounce = 1;
+          playSfx("sauce");
+          spawnBurst(pos.x, pos.y, "#e94545", 10);
+          addFloater(pos.x, pos.y - 16, "海山醬✓", "#ff9b85");
+        }
+
+        renderCustomers();
+        updateHintAndButtons();
+      }
+
+      function tryServeCustomer(custIdx) {
+        if (state.mode !== "playing") return;
+        const c = state.customers[custIdx];
+        if (!c) return;
+
+        // Find matching ready pan (prefer selected pan first)
+        let panIdx = -1;
+        if (isPanReadyToServe(state.pans[state.selectedPan]) &&
+            identifyPanRecipe(state.pans[state.selectedPan]).id === c.recipe.id) {
+          panIdx = state.selectedPan;
+        } else {
+          panIdx = state.pans.findIndex(p => isPanReadyToServe(p) && identifyPanRecipe(p).id === c.recipe.id);
+        }
+
+        if (panIdx === -1) {
+          playSfx("error");
+          showToast(`還沒有做好「${c.recipe.name}」喔！`);
+          return;
+        }
+
+        const pos = getPanCenter(panIdx);
+        state.pans[panIdx] = createPan(panIdx);
+        state.combo++;
+        state.maxCombo = Math.max(state.maxCombo, state.combo);
+        state.comboTimer = 8.0;
+
+        const comboBonus = state.combo >= 2 ? Math.min(50, (state.combo - 1) * 10) : 0;
+        const patienceBonus = (c.wait / c.maxWait) > 0.65 ? 10 : 0;
+        const earned = c.price + comboBonus + patienceBonus;
+
+        state.money += earned;
+        state.served++;
+        state.customers[custIdx] = null;
+
+        playSfx("serve", state.combo);
+        spawnBurst(pos.x, pos.y, "#2ecc8f", 16);
+        addFloater(
+          pos.x, pos.y - 20,
+          comboBonus > 0 ? `+NT$${earned} 🔥x${state.combo}` : `+NT$${earned}`,
+          "#7effc2"
+        );
+
+        updateHud();
+        renderCustomers();
+        updateHintAndButtons();
+        // Quick replacement customer
+        state.spawnTimer = Math.min(state.spawnTimer, 1.35);
+      }
+
+      function autoServeAny() {
+        const idx = state.customers.findIndex(c => {
+          if (!c) return false;
+          return state.pans.some(p => isPanReadyToServe(p) && identifyPanRecipe(p).id === c.recipe.id);
+        });
+        if (idx !== -1) tryServeCustomer(idx);
+      }
+
+      function updateHud() {
+        dayPill.textContent = `第 ${saveData.day} 天`;
+        timerPill.textContent = `⏱ ${Math.ceil(state.timeLeft)}s`;
+        timerPill.classList.toggle("urgent", state.timeLeft <= 12 && state.mode === "playing");
+        moneyPill.textContent = `NT$ ${state.money}`;
+        if (state.combo >= 2 && state.mode === "playing") {
+          comboPill.textContent = `🔥 x${state.combo}`;
+          comboPill.classList.add("active");
+        } else {
+          comboPill.classList.remove("active");
+        }
+      }
+
+      function updateHintAndButtons() {
+        const buttons = document.querySelectorAll("#tray .ing-btn");
+        buttons.forEach(b => b.classList.remove("recommended"));
+
+        const p = state.pans[state.selectedPan];
+        if (!p) return;
+
+        let rec = null;
+        let text = "";
+
+        if (p.burnt) {
+          text = `煎區 ${p.index + 1} 燒焦了！點一下煎區或按任意鍵盤配料鍵鏟掉重做。`;
+        } else if (isPanEmpty(p)) {
+          rec = "egg";
+          text = `煎區 ${p.index + 1} 空鍋中 → 先打「雞蛋」下鍋！`;
+        } else if (!p.flipped) {
+          // Find a matching customer target if possible
+          const target = state.customers.find(c => c !== null);
+          if (p.egg < 1) { rec = "egg"; text = `記得打「雞蛋」喔！`; }
+          else if (target && p.oyster < target.recipe.need.oyster) { rec = "oyster"; text = `客人要 ${target.recipe.short}：加「鮮蚵」！`; }
+          else if (p.veggie < 1) { rec = "veggie"; text = `接著放入「小白菜」！`; }
+          else if (p.starch < 1) { rec = "starch"; text = `淋上「太白粉水」勾芡成酥皮！`; }
+          else if (p.cook >= 0.72) { rec = "flip"; text = `底部金黃酥脆了！快按「翻面」！`; }
+          else { text = `滋滋煎香中…等外框變金黃色就能翻面！`; }
+        } else if (!p.sauce) {
+          rec = "sauce";
+          text = `翻面完成！淋上台灣靈魂「海山醬」吧！`;
+        } else if (p.cook < 0.98) {
+          text = `另一面收汁酥脆中，馬上就能出餐！`;
+        } else {
+          const r = identifyPanRecipe(p);
+          if (r) {
+            text = `「${r.name}」完成了！點上方發綠光的客人出餐！`;
+          } else {
+            text = `這份配方好像跟菜單不同…點兩下煎區可以鏟掉重做。`;
+          }
+        }
+
+        hintRibbon.textContent = text;
+        if (rec) {
+          const btn = document.querySelector(`#tray .ing-btn[data-action="${rec}"]`);
+          if (btn) btn.classList.add("recommended");
+        }
+      }
+
+      /* -----------------------------
+       * Shift Lifecycle & Shop
+       * ----------------------------- */
+      function startShift() {
+        ensureAudio();
+        state.mode = "playing";
+        state.timeLeft = SHIFT_DURATION;
+        state.money = 0;
+        state.served = 0;
+        state.missed = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.comboTimer = 0;
+        state.selectedPan = 0;
+        state.spawnTimer = 0.6;
+        state.pans = [createPan(0), createPan(1), createPan(2)];
+        state.customers = [null, null, null];
+        state.particles = [];
+        state.floaters = [];
+
+        startOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        endOverlay.classList.add("hidden");
+
+        spawnCustomer();
+        spawnCustomer();
+        updateHud();
+        renderCustomers();
+        updateHintAndButtons();
+      }
+
+      function endShift() {
+        state.mode = "ended";
+        setSizzleLevel(0);
+        playSfx("finish");
+
+        saveData.wallet += state.money;
+        const isNewBest = state.money > saveData.bestDayMoney;
+        if (isNewBest) saveData.bestDayMoney = state.money;
+        persistSave();
+
+        const stars = state.money >= 650 ? "⭐⭐⭐" : state.money >= 350 ? "⭐⭐" : "⭐";
+        document.getElementById("endTitle").textContent = `🎉 第 ${saveData.day} 天收攤！`;
+        document.getElementById("starsRow").textContent = stars;
+        document.getElementById("resMoney").textContent = `NT$ ${state.money}`;
+        document.getElementById("resServed").textContent = `${state.served} 份`;
+        document.getElementById("resCombo").textContent = `${state.maxCombo}x`;
+        document.getElementById("resBest").textContent = `NT$ ${saveData.bestDayMoney}`;
+
+        renderShop();
+        endOverlay.classList.remove("hidden");
+        updateHud();
+      }
+
+      function renderShop() {
+        document.getElementById("walletDisplay").textContent = `💰 攤位存款：NT$ ${saveData.wallet}`;
+        const list = document.getElementById("shopList");
+        list.innerHTML = "";
+        UPGRADES.forEach(u => {
+          const lv = saveData.upgrades[u.id] || 0;
+          const isMax = lv >= u.max;
+          const cost = u.baseCost + lv * u.step;
+          const row = document.createElement("div");
+          row.className = "shop-item";
+          row.innerHTML = `
+            <div class="shop-info">
+              <strong>${u.name} (Lv.${lv}/${u.max})</strong>
+              <small>${u.desc}</small>
+            </div>
+            <button class="buy-btn" ${isMax || saveData.wallet < cost ? "disabled" : ""}>
+              ${isMax ? "已滿級" : `NT$${cost}`}
+            </button>
+          `;
+          row.querySelector(".buy-btn").addEventListener("click", () => {
+            if (isMax || saveData.wallet < cost) return;
+            saveData.wallet -= cost;
+            saveData.upgrades[u.id] = lv + 1;
+            persistSave();
+            playSfx("serve", 4);
+            renderShop();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      /* -----------------------------
+       * Canvas Resize & Rendering
+       * ----------------------------- */
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = griddleWrap.clientWidth;
+        const h = griddleWrap.clientHeight;
+        canvas.width = Math.max(1, Math.floor(w * dpr));
+        canvas.height = Math.max(1, Math.floor(h * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Compute 3 pan rectangles
+        const padX = Math.max(12, w * 0.035);
+        const gap = Math.max(10, w * 0.025);
+        const usableW = w - padX * 2 - gap * 2;
+        const panW = usableW / 3;
+        const panH = Math.min(h - 28, Math.max(108, panW * 0.85));
+        const panY = (h - panH) / 2;
+        state.panRects = [0, 1, 2].map(i => ({
+          x: padX + i * (panW + gap),
+          y: panY,
+          w: panW,
+          h: panH
+        }));
+      }
+
+      function drawRoundedRect(x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rr);
+        ctx.arcTo(x + w, y + h, x, y + h, rr);
+        ctx.arcTo(x, y + h, x, y, rr);
+        ctx.arcTo(x, y, x + w, y, rr);
+        ctx.closePath();
+      }
+
+      function drawPan(p, rect) {
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + rect.h / 2;
+        const rBase = Math.min(rect.w, rect.h) * 0.4;
+        const isSelected = p.index === state.selectedPan;
+
+        // Zone plate recessed into steel griddle
+        ctx.save();
+        drawRoundedRect(rect.x, rect.y, rect.w, rect.h, 16);
+        ctx.fillStyle = "rgba(18, 14, 22, 0.55)";
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 3.5 : 1.5;
+        ctx.strokeStyle = isSelected ? "#ffbe3b" : "rgba(255,255,255,0.16)";
+        ctx.stroke();
+
+        // Selected subtle glow
+        if (isSelected) {
+          ctx.shadowColor = "rgba(255, 190, 59, 0.55)";
+          ctx.shadowBlur = 14;
+          ctx.strokeStyle = "#ffd86b";
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // Zone number badge
+        ctx.fillStyle = isSelected ? "#ffd86b" : "rgba(255,255,255,0.45)";
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(`煎區 ${p.index + 1}`, rect.x + 10, rect.y + 18);
+
+        // Ready badge
+        if (isPanReadyToServe(p)) {
+          ctx.fillStyle = "#2ecc8f";
+          ctx.font = "800 12px system-ui, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("可出餐✨", rect.x + rect.w - 10, rect.y + 18);
+        } else if (p.burnt) {
+          ctx.fillStyle = "#ff6b6b";
+          ctx.font = "800 12px system-ui, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("焦了×點鏟", rect.x + rect.w - 10, rect.y + 18);
+        } else if (!p.flipped && p.cook >= 0.72 && !isPanEmpty(p)) {
+          ctx.fillStyle = "#ffd45e";
+          ctx.font = "800 12px system-ui, sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("可翻面!", rect.x + rect.w - 10, rect.y + 18);
+        }
+
+        // Iron ring heat surface
+        const radGrad = ctx.createRadialGradient(cx, cy, rBase * 0.1, cx, cy, rBase * 1.15);
+        radGrad.addColorStop(0, "#3b2c2a");
+        radGrad.addColorStop(0.7, "#241d21");
+        radGrad.addColorStop(1, "#191319");
+        ctx.beginPath();
+        ctx.arc(cx, cy, rBase * 1.04, 0, Math.PI * 2);
+        ctx.fillStyle = radGrad;
+        ctx.fill();
+
+        // Oil shimmer
+        if (!isPanEmpty(p) && !p.burnt) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, rBase * 0.96, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 200, 90, 0.08)";
+          ctx.fill();
+        }
+
+        // Draw cooking progress arc
+        if (!isPanEmpty(p) && !p.burnt) {
+          const prog = Math.min(1, p.cook);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rBase * 1.08, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2);
+          ctx.lineWidth = 4.5;
+          if (p.burn > 0.35) ctx.strokeStyle = "#ff5c5c";
+          else if (p.cook >= 0.72 && !p.flipped) ctx.strokeStyle = "#ffd45e";
+          else if (p.cook >= 0.98 && p.flipped) ctx.strokeStyle = "#2ecc8f";
+          else ctx.strokeStyle = "#ff9924";
+          ctx.stroke();
+        }
+
+        // Food rendering with flip/bounce animation
+        const scaleY = p.flipAnim > 0 ? Math.abs(Math.cos(p.flipAnim * Math.PI)) : 1;
+        const bounceScale = 1 + p.bounce * 0.12;
+        ctx.translate(cx, cy + 4);
+        ctx.scale(bounceScale, bounceScale * Math.max(0.18, scaleY));
+
+        if (isPanEmpty(p)) {
+          ctx.fillStyle = "rgba(255,255,255,0.22)";
+          ctx.font = "600 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("點擊放料", 0, 5);
+          ctx.restore();
+          return;
+        }
+
+        // Burnt state
+        if (p.burnt) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rBase * 0.88, rBase * 0.72, 0.15, 0, Math.PI * 2);
+          ctx.fillStyle = "#1c1312";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#4d2f2b";
+          ctx.stroke();
+          ctx.fillStyle = "#ff8585";
+          ctx.font = "700 13px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("焦黑了…", 0, 5);
+          ctx.restore();
+          return;
+        }
+
+        // Browning interpolation
+        const brown = Math.min(1, p.cook * 0.5 + (p.flipped ? 0.3 : 0) + p.burn * 0.5);
+
+        // Starch base (translucent chewy edge -> golden crisp)
+        if (p.starch >= 1) {
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rBase * 0.92, rBase * 0.78, -0.06, 0, Math.PI * 2);
+          ctx.fillStyle = p.flipped
+            ? `rgba(218, ${Math.round(168 - brown * 65)}, ${Math.round(78 - brown * 45)}, 0.96)`
+            : `rgba(248, 240, 215, ${0.72 + brown * 0.18})`;
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = p.flipped ? "rgba(148, 78, 22, 0.85)" : "rgba(255, 224, 150, 0.8)";
+          ctx.stroke();
+        }
+
+        // Egg layer
+        if (p.egg >= 1) {
+          const eRad = rBase * (p.egg >= 2 ? 0.78 : 0.65);
+          ctx.beginPath();
+          ctx.ellipse(-4, 2, eRad, eRad * 0.78, 0.18, 0, Math.PI * 2);
+          ctx.fillStyle = p.flipped ? "#e6a83a" : "#ffe680";
+          ctx.fill();
+          if (!p.flipped) {
+            ctx.beginPath();
+            ctx.arc(-6, -2, eRad * 0.33, 0, Math.PI * 2);
+            ctx.fillStyle = "#ff9d1c";
+            ctx.fill();
+            if (p.egg >= 2) {
+              ctx.beginPath();
+              ctx.arc(10, 6, eRad * 0.29, 0, Math.PI * 2);
+              ctx.fillStyle = "#ff9d1c";
+              ctx.fill();
+            }
+          }
+        }
+
+        // Veggies (小白菜)
+        if (p.veggie >= 1) {
+          ctx.fillStyle = p.flipped ? "#38753c" : "#51b355";
+          for (let i = 0; i < 4; i++) {
+            const ang = i * 1.45 + 0.4;
+            ctx.beginPath();
+            ctx.ellipse(Math.cos(ang) * rBase * 0.32, Math.sin(ang) * rBase * 0.25, 11, 5, ang, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Oysters (鮮蚵)
+        if (p.oyster >= 1) {
+          const num = p.oyster >= 2 ? 6 : 3;
+          for (let i = 0; i < num; i++) {
+            const ang = (Math.PI * 2 * i) / num + 0.25;
+            const dist = num > 3 ? rBase * 0.36 : rBase * 0.26;
+            const ox = Math.cos(ang) * dist;
+            const oy = Math.sin(ang) * dist * 0.78;
+            ctx.beginPath();
+            ctx.ellipse(ox, oy, 9, 6.5, ang, 0, Math.PI * 2);
+            ctx.fillStyle = p.flipped ? "#b8a898" : "#dcd3c6";
+            ctx.fill();
+            ctx.strokeStyle = "#5c4d42";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+        }
+
+        // Sweet-chili Sauce swirl (海山醬)
+        if (p.sauce) {
+          ctx.strokeStyle = "rgba(210, 42, 32, 0.92)";
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-rBase * 0.48, -6);
+          ctx.bezierCurveTo(-18, -22, 18, 12, rBase * 0.46, -4);
+          ctx.moveTo(-rBase * 0.35, 10);
+          ctx.bezierCurveTo(-5, -2, 12, 22, rBase * 0.38, 8);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(255, 120, 80, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function renderScene() {
+        const w = griddleWrap.clientWidth;
+        const h = griddleWrap.clientHeight;
+
+        // Brushed stainless steel griddle background
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#38313a");
+        bg.addColorStop(0.5, "#2b252d");
+        bg.addColorStop(1, "#1e1920");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle horizontal steel sheen lines
+        ctx.strokeStyle = "rgba(255,255,255,0.03)";
+        ctx.lineWidth = 1;
+        for (let y = 8; y < h; y += 12) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        // Draw 3 pans
+        state.pans.forEach((p, i) => drawPan(p, state.panRects[i]));
+
+        // Particles
+        state.particles.forEach(pt => {
+          const alpha = 1 - pt.life / pt.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r * (pt.type === "steam" ? (1 + pt.life * 0.8) : 1), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Floating text
+        state.floaters.forEach(fl => {
+          const alpha = 1 - fl.life / fl.maxLife;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.font = "900 15px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#1a0e1f";
+          ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+          ctx.fillStyle = fl.color;
+          ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.restore();
+        });
+      }
+
+      /* -----------------------------
+       * Main Loop
+       * ----------------------------- */
+      let lastTs = 0;
+      let uiTick = 0;
+
+      function update(dt) {
+        if (state.mode !== "playing") return;
+
+        // Timer
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          endShift();
+          return;
+        }
+
+        // Combo decay
+        if (state.combo > 0) {
+          state.comboTimer -= dt;
+          if (state.comboTimer <= 0) {
+            state.combo = 0;
+          }
+        }
+
+        // Customer spawn
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnCustomer();
+          const baseInterval = Math.max(3.8, 7.2 - saveData.day * 0.4);
+          state.spawnTimer = baseInterval + Math.random() * 1.5;
+        }
+
+        // Customer patience
+        let custChanged = false;
+        state.customers.forEach((c, idx) => {
+          if (!c) return;
+          c.wait -= dt;
+          if (c.wait <= 0) {
+            state.customers[idx] = null;
+            state.combo = 0;
+            state.missed++;
+            custChanged = true;
+            playSfx("error");
+            showToast(`客人等太久離開了…`);
+          }
+        });
+        if (custChanged) renderCustomers();
+
+        // Update Pans
+        let cookingCount = 0;
+        const speed = getHeatSpeed();
+        const burnResist = getBurnResist();
+
+        state.pans.forEach((p, idx) => {
+          p.bounce = Math.max(0, p.bounce - dt * 5);
+          p.flipAnim = Math.max(0, p.flipAnim - dt * 3.2);
+
+          if (!isPanEmpty(p) && !p.burnt) {
+            cookingCount++;
+            p.steamTimer -= dt;
+            if (p.steamTimer <= 0) {
+              const pos = getPanCenter(idx);
+              spawnSteam(pos.x, pos.y - 6, 1, p.burn > 0.35 ? "rgba(70,55,55,0.55)" : "rgba(255,248,230,0.45)");
+              p.steamTimer = p.burn > 0.35 ? 0.16 : 0.34;
+            }
+
+            if (p.cook < 1) {
+              p.cook = Math.min(1, p.cook + dt * (p.flipped ? 0.24 : 0.16) * speed);
+            } else {
+              // Start burning after fully cooked
+              p.burn += dt * (0.075 / burnResist);
+              if (p.burn >= 1) {
+                p.burnt = true;
+                state.combo = 0;
+                const pos = getPanCenter(idx);
+                playSfx("burn");
+                spawnSteam(pos.x, pos.y, 7, "rgba(40,30,30,0.7)");
+                addFloater(pos.x, pos.y - 12, "燒焦了！", "#ff6b6b");
+                updateHintAndButtons();
+              }
+            }
+          }
+        });
+
+        setSizzleLevel(cookingCount);
+
+        // Update Particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.life += dt;
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          if (pt.type === "spark") pt.vy += 120 * dt;
+          if (pt.life >= pt.maxLife) state.particles.splice(i, 1);
+        }
+
+        // Update Floaters
+        for (let i = state.floaters.length - 1; i >= 0; i--) {
+          const fl = state.floaters[i];
+          fl.life += dt;
+          fl.y -= 32 * dt;
+          if (fl.life >= fl.maxLife) state.floaters.splice(i, 1);
+        }
+
+        // Throttled DOM updates
+        uiTick += dt;
+        if (uiTick >= 0.12) {
+          uiTick = 0;
+          updateHud();
+          updateCustomerBarsOnly();
+          // Refresh match glow if a pan just finished
+          const readyIds = state.pans.filter(isPanReadyToServe).map(p => identifyPanRecipe(p).id).join(",");
+          if (readyIds !== update._lastReady) {
+            update._lastReady = readyIds;
+            renderCustomers();
+            updateHintAndButtons();
+          }
+        }
+      }
+
+      function loop(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        update(dt);
+        renderScene();
+        requestAnimationFrame(loop);
+      }
+
+      /* -----------------------------
+       * Input Handling
+       * ----------------------------- */
+      canvas.addEventListener("pointerdown", (e) => {
+        if (state.mode !== "playing") return;
+        ensureAudio();
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const hitIdx = state.panRects.findIndex(r =>
+          x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h
+        );
+        if (hitIdx === -1) return;
+
+        const alreadySelected = state.selectedPan === hitIdx;
+        state.selectedPan = hitIdx;
+        const pan = state.pans[hitIdx];
+
+        if (pan.burnt) {
+          performAction("trash");
+        } else if (alreadySelected && !pan.flipped && pan.cook >= 0.72 && !isPanEmpty(pan)) {
+          performAction("flip");
+        } else if (alreadySelected && isPanReadyToServe(pan)) {
+          autoServeAny();
+        }
+        updateHintAndButtons();
+      });
+
+      document.querySelectorAll("#tray .ing-btn").forEach(btn => {
+        btn.addEventListener("click", () => performAction(btn.dataset.action));
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (state.mode !== "playing") return;
+        const k = e.key.toLowerCase();
+        if (k === "1") performAction("egg");
+        else if (k === "2") performAction("oyster");
+        else if (k === "3") performAction("veggie");
+        else if (k === "4") performAction("starch");
+        else if (k === "5") performAction("flip");
+        else if (k === "6") performAction("sauce");
+        else if (k === "q") { state.selectedPan = 0; updateHintAndButtons(); }
+        else if (k === "w") { state.selectedPan = 1; updateHintAndButtons(); }
+        else if (k === "e") { state.selectedPan = 2; updateHintAndButtons(); }
+        else if (k === " ") { e.preventDefault(); autoServeAny(); }
+      });
+
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? "🔇" : "🔊";
+        if (muted) setSizzleLevel(0);
+      });
+
+      pauseBtn.addEventListener("click", () => {
+        if (state.mode === "playing") {
+          state.mode = "paused";
+          setSizzleLevel(0);
+          pauseOverlay.classList.remove("hidden");
+        } else if (state.mode === "paused") {
+          state.mode = "playing";
+          pauseOverlay.classList.add("hidden");
+        }
+      });
+
+      document.getElementById("startBtn").addEventListener("click", startShift);
+      document.getElementById("resumeBtn").addEventListener("click", () => {
+        state.mode = "playing";
+        pauseOverlay.classList.add("hidden");
+      });
+      document.getElementById("restartFromPauseBtn").addEventListener("click", startShift);
+      document.getElementById("nextDayBtn").addEventListener("click", () => {
+        saveData.day++;
+        persistSave();
+        startShift();
+      });
+
+      document.getElementById("shareBtn").addEventListener("click", () => {
+        const msg = `我在《夜市蚵仔煎大師》第 ${saveData.day} 天賺了 NT$${state.money}（完成 ${state.served} 份、最高連擊 ${state.maxCombo}x）！敢不敢來挑戰我的攤位紀錄？`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(msg).then(() => showToast("已複製戰績，快貼給朋友挑機！")).catch(() => fallbackCopy(msg));
+        } else {
+          fallbackCopy(msg);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); showToast("已複製戰績！"); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+
+      window.addEventListener("load", () => {
+        bestBadge.textContent = `歷史最高單日：NT$ ${saveData.bestDayMoney}`;
+        resizeCanvas();
+        renderCustomers();
+        updateHud();
+        updateHintAndButtons();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
